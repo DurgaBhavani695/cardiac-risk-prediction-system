@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Bio-Signal Fusion - Real-time Cardiac Risk Monitor</title>
+    <!-- Google Fonts: Outfit & Space Grotesk for advanced tech look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Background grid/glow effects -->
+    <div class="glow-bg"></div>
+
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="pulse-indicator status-ok"></div>
+                <h1>AURA-FUSION <span>v1.0.4</span></h1>
+            </div>
+            <div class="header-tagline">AI-Driven Multi-Sensor Cardiac Risk Prediction</div>
+            <div class="system-status">
+                <div class="status-pill"><span class="label">MODEL:</span> <span class="val font-mono">NEURAL_FUSION_V1</span></div>
+                <div class="status-pill"><span class="label">WEARABLE:</span> <span class="val text-green" id="wearable-status">CONNECTED</span></div>
+                <div class="status-pill font-mono" id="latency-indicator">LATENCY: 4ms</div>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT -->
+        <main class="main-grid">
+            
+            <!-- LEFT PANEL: CLINICAL CONTROLS & WEARABLE EMULATOR -->
+            <section class="left-panel flex-col">
+                <!-- Patient Emulator Box -->
+                <div class="card glass emulator-card">
+                    <div class="card-header">
+                        <h2>Wearable Device Status</h2>
+                        <span class="pulse-icon">❤️</span>
+                    </div>
+                    <div class="watch-emulator">
+                        <div class="watch-screen">
+                            <div class="screen-label" id="watch-patient-id">PATIENT A-709</div>
+                            <div class="screen-hr" id="watch-hr-val">72</div>
+                            <div class="screen-sub">BPM</div>
+                            <div class="screen-vitals">
+                                <div>SpO2: <span id="watch-spo2-val">98%</span></div>
+                                <div>TEMP: <span id="watch-temp-val">36.6°</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- BLE Connect Button -->
+                    <div class="ble-button-container" style="display: flex; justify-content: center; margin-top: 0.8rem; margin-bottom: 0.2rem;">
+                        <button class="btn btn-ble" id="btn-ble-connect" style="font-size: 0.75rem; padding: 0.4rem 0.8rem; border-radius: 8px; width: 100%;">🔌 Connect BLE Wearable</button>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="sensor-noise">Simulated Sensor Noise</label>
+                        <input type="range" id="sensor-noise" min="0" max="100" value="10">
+                        <div class="flex-between font-mono text-xs text-muted">
+                            <span>Clean</span>
+                            <span>Noisy</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Collapsible Patient Profile Form -->
+                    <div class="settings-toggle-container">
+                        <button class="btn-settings-toggle" id="btn-toggle-settings">
+                            <span>⚙️ Configure Patient Profile</span>
+                            <span class="chevron" id="settings-chevron">▼</span>
+                        </button>
+                    </div>
+                    
+                    <div class="patient-settings-form collapsed" id="patient-settings-panel">
+                        <div class="form-group" style="margin-bottom: 0.4rem;">
+                            <label for="pat-preset">Load Demo Patient Profile</label>
+                            <select id="pat-preset" class="glass-input" style="width: 100%;">
+                                <option value="">-- Custom Profile --</option>
+                                <option value="adult">Standard Adult (ADULT-709)</option>
+                                <option value="athlete">Endurance Athlete (ATHLETE-9)</option>
+                                <option value="elderly">Elderly Patient (ELDER-52)</option>
+                                <option value="copd">COPD Patient (COPD-104)</option>
+                            </select>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="pat-name">Name / ID</label>
+                                <input type="text" id="pat-name" value="A-709" class="glass-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="pat-base-hr">Base HR (bpm)</label>
+                                <input type="number" id="pat-base-hr" value="70" min="45" max="110" class="glass-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="pat-base-hrv">Base HRV (ms)</label>
+                                <input type="number" id="pat-base-hrv" value="35" min="10" max="90" class="glass-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="pat-base-spo2">Base SpO2 (%)</label>
+                                <input type="number" id="pat-base-spo2" value="98.4" min="85" max="100" step="0.1" class="glass-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="pat-base-temp">Base Temp (°C)</label>
+                                <input type="number" id="pat-base-temp" value="36.6" min="35.5" max="38.0" step="0.1" class="glass-input">
+                            </div>
+                        </div>
+                        <button class="btn btn-apply-settings" id="btn-apply-settings">Apply Profile</button>
+                    </div>
+                </div>
+
+                <!-- Simulation State Selector -->
+                <div class="card glass control-card flex-grow">
+                    <div class="card-header">
+                        <h2>Simulation Scenarios</h2>
+                    </div>
+                    <p class="section-desc">Trigger physiological states to test how the AI model fuses and interprets the concurrent signals.</p>
+                    <div class="scenario-buttons">
+                        <button class="btn btn-scenario active" id="btn-normal" data-state="Normal">
+                            <span class="btn-icon">🟢</span>
+                            <div class="btn-text-wrapper">
+                                <span class="title">Normal Rest</span>
+                                <span class="desc">Baseline sinus rhythm</span>
+                            </div>
+                        </button>
+                        <button class="btn btn-scenario" id="btn-exercise" data-state="Exercise">
+                            <span class="btn-icon">🏃</span>
+                            <div class="btn-text-wrapper">
+                                <span class="title">Vigorous Exercise</span>
+                                <span class="desc">High HR + high activity (low risk)</span>
+                            </div>
+                        </button>
+                        <button class="btn btn-scenario" id="btn-afib" data-state="Arrhythmia">
+                            <span class="btn-icon">🟡</span>
+                            <div class="btn-text-wrapper">
+                                <span class="title">Atrial Fibrillation</span>
+                                <span class="desc">Highly irregular rhythm</span>
+                            </div>
+                        </button>
+                        <button class="btn btn-scenario" id="btn-mi" data-state="Myocardial_Infarction">
+                            <span class="btn-icon">🔴</span>
+                            <div class="btn-text-wrapper">
+                                <span class="title">Heart Attack (MI)</span>
+                                <span class="desc">ST-elevation + low HRV</span>
+                            </div>
+                        </button>
+                        <button class="btn btn-scenario" id="btn-hypoxia" data-state="Hypoxia">
+                            <span class="btn-icon">🔵</span>
+                            <div class="btn-text-wrapper">
+                                <span class="title">Severe Hypoxia</span>
+                                <span class="desc">Rapid oxygen desaturation</span>
+                            </div>
+                        </button>
+                        <button class="btn btn-scenario" id="btn-stress" data-state="Stress">
+                            <span class="btn-icon">🟠</span>
+                            <div class="btn-text-wrapper">
+                                <span class="title">Panic / Stress</span>
+                                <span class="desc">Elevated HR + zero activity</span>
+                            </div>
+                        </button>
+                    </div>
+                    
+                    <div class="audio-control flex-between">
+                        <span>Heartbeat Audio Indicator</span>
+                        <label class="switch">
+                            <input type="checkbox" id="audio-toggle">
+                            <span class="slider-switch"></span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MIDDLE PANEL: REAL-TIME OSCILLOSCOPES -->
+            <section class="middle-panel flex-col">
+                <!-- ECG Signal Graph -->
+                <div class="card glass oscilloscope-card">
+                    <div class="card-header flex-between">
+                        <div class="flex-align">
+                            <span class="signal-tag tag-ecg">ECG</span>
+                            <h2>Electrocardiogram Waveform</h2>
+                        </div>
+                        <span class="value-display font-mono" id="ecg-value">0.00 mV</span>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="ecg-canvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- PPG Signal Graph -->
+                <div class="card glass oscilloscope-card">
+                    <div class="card-header flex-between">
+                        <div class="flex-align">
+                            <span class="signal-tag tag-ppg">PPG</span>
+                            <h2>Photoplethysmography Waveform</h2>
+                        </div>
+                        <span class="value-display font-mono" id="ppg-value">0.00 V</span>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="ppg-canvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- Accelerometer Signal Graph -->
+                <div class="card glass oscilloscope-card">
+                    <div class="card-header flex-between">
+                        <div class="flex-align">
+                            <span class="signal-tag tag-acc">ACC</span>
+                            <h2>3-Axis Accelerometer</h2>
+                        </div>
+                        <span class="value-display font-mono" id="acc-value">|a|: 1.00g</span>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="acc-canvas"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: AI FUSION & METRICS -->
+            <section class="right-panel flex-col">
+                <!-- Vitals Panel Grid -->
+                <div class="vitals-grid">
+                    <div class="vital-tile glass">
+                        <div class="vital-label">Heart Rate</div>
+                        <div class="vital-value text-cyan"><span id="val-hr">72</span> <span class="unit">bpm</span></div>
+                    </div>
+                    <div class="vital-tile glass">
+                        <div class="vital-label">HRV (SDNN)</div>
+                        <div class="vital-value text-violet"><span id="val-hrv">32</span> <span class="unit">ms</span></div>
+                    </div>
+                    <div class="vital-tile glass">
+                        <div class="vital-label">SpO2</div>
+                        <div class="vital-value text-teal"><span id="val-spo2">98.2</span> <span class="unit">%</span></div>
+                    </div>
+                    <div class="vital-tile glass">
+                        <div class="vital-label">Skin Temp</div>
+                        <div class="vital-value text-orange"><span id="val-temp">36.6</span> <span class="unit">°C</span></div>
+                    </div>
+                </div>
+
+                <!-- AI Fusion Model Results -->
+                <div class="card glass risk-card">
+                    <div class="card-header">
+                        <h2>AI Signal Fusion Diagnostic</h2>
+                    </div>
+                    
+                    <div class="risk-meter-section">
+                        <div class="flex-between">
+                            <span class="text-sm font-semibold">OVERALL RISK LEVEL:</span>
+                            <span class="risk-label label-low" id="risk-badge">LOW</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill progress-low" id="risk-progress" style="width: 12%"></div>
+                        </div>
+                    </div>
+
+                    <div class="probabilities-section">
+                        <h3>Model Probability Vector</h3>
+                        
+                        <div class="prob-row">
+                            <div class="flex-between text-xs font-mono">
+                                <span>Normal Sinus Rhythm</span>
+                                <span id="prob-normal">85%</span>
+                            </div>
+                            <div class="prob-bar-bg"><div class="prob-bar-fill" id="pbar-normal" style="width: 85%"></div></div>
+                        </div>
+
+                        <div class="prob-row">
+                            <div class="flex-between text-xs font-mono">
+                                <span>Exercise (Sustained Rate)</span>
+                                <span id="prob-exercise">5%</span>
+                            </div>
+                            <div class="prob-bar-bg"><div class="prob-bar-fill" id="pbar-exercise" style="width: 5%"></div></div>
+                        </div>
+
+                        <div class="prob-row">
+                            <div class="flex-between text-xs font-mono text-warning">
+                                <span>Atrial Fibrillation (AFib)</span>
+                                <span id="prob-afib">3%</span>
+                            </div>
+                            <div class="prob-bar-bg"><div class="prob-bar-fill bg-warning" id="pbar-afib" style="width: 3%"></div></div>
+                        </div>
+
+                        <div class="prob-row">
+                            <div class="flex-between text-xs font-mono text-danger">
+                                <span>Myocardial Infarction</span>
+                                <span id="prob-mi">1%</span>
+                            </div>
+                            <div class="prob-bar-bg"><div class="prob-bar-fill bg-danger" id="pbar-mi" style="width: 1%"></div></div>
+                        </div>
+
+                        <div class="prob-row">
+                            <div class="flex-between text-xs font-mono text-blue">
+                                <span>Severe Hypoxia</span>
+                                <span id="prob-hypoxia">2%</span>
+                            </div>
+                            <div class="prob-bar-bg"><div class="prob-bar-fill bg-blue" id="pbar-hypoxia" style="width: 2%"></div></div>
+                        </div>
+
+                        <div class="prob-row">
+                            <div class="flex-between text-xs font-mono text-orange">
+                                <span>Stress / Panic State</span>
+                                <span id="prob-stress">4%</span>
+                            </div>
+                            <div class="prob-bar-bg"><div class="prob-bar-fill bg-orange" id="pbar-stress" style="width: 4%"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Neural Network Weights / Feature Fusion visualizer -->
+                <div class="card glass weights-card flex-grow">
+                    <div class="card-header">
+                        <h2>Live Sensor Fusion Weights (SHAP)</h2>
+                    </div>
+                    <div class="weights-visualizer">
+                        <div class="weight-bar-group">
+                            <div class="flex-between text-xs">
+                                <span>Heart Rate</span>
+                                <span id="w-val-hr" class="font-mono">22%</span>
+                            </div>
+                            <div class="w-bar-bg"><div class="w-bar-fill" id="w-bar-hr" style="width: 22%"></div></div>
+                        </div>
+                        <div class="weight-bar-group">
+                            <div class="flex-between text-xs">
+                                <span>HRV (RMSSD/SDNN)</span>
+                                <span id="w-val-hrv" class="font-mono">18%</span>
+                            </div>
+                            <div class="w-bar-bg"><div class="w-bar-fill" id="w-bar-hrv" style="width: 18%"></div></div>
+                        </div>
+                        <div class="weight-bar-group">
+                            <div class="flex-between text-xs">
+                                <span>ST-Segment (ECG morphology)</span>
+                                <span id="w-val-st" class="font-mono">25%</span>
+                            </div>
+                            <div class="w-bar-bg"><div class="w-bar-fill" id="w-bar-st" style="width: 25%"></div></div>
+                        </div>
+                        <div class="weight-bar-group">
+                            <div class="flex-between text-xs">
+                                <span>Pulse Transit Time (PTT)</span>
+                                <span id="w-val-ptt" class="font-mono">12%</span>
+                            </div>
+                            <div class="w-bar-bg"><div class="w-bar-fill" id="w-bar-ptt" style="width: 12%"></div></div>
+                        </div>
+                        <div class="weight-bar-group">
+                            <div class="flex-between text-xs">
+                                <span>Oxygen Saturation (SpO2)</span>
+                                <span id="w-val-spo2" class="font-mono">15%</span>
+                            </div>
+                            <div class="w-bar-bg"><div class="w-bar-fill" id="w-bar-spo2" style="width: 15%"></div></div>
+                        </div>
+                        <div class="weight-bar-group">
+                            <div class="flex-between text-xs">
+                                <span>Activity Level (ACC)</span>
+                                <span id="w-val-acc" class="font-mono">8%</span>
+                            </div>
+                            <div class="w-bar-bg"><div class="w-bar-fill" id="w-bar-acc" style="width: 8%"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Event logger -->
+                <div class="card glass log-card">
+                    <div class="card-header flex-between">
+                        <h2>System Warnings & Diagnostic Logs</h2>
+                        <button class="btn btn-text text-xs" id="btn-clear-logs">Clear</button>
+                    </div>
+                    <div class="log-stream font-mono" id="log-container">
+                        <div class="log-item log-info">[22:08:57] AURA-FUSION engine initialised successfully.</div>
+                        <div class="log-item log-info">[22:08:58] Wearable sensor stream established at 250Hz.</div>
+                        <div class="log-item log-info">[22:08:58] Vitals baseline established. Risk level LOW.</div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Load scripts at the end -->
+    <script src="app.js"></script>
+</body>
+</html>
